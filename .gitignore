@@ -1,0 +1,27 @@
+# WorkBuddy 内部产物
+.genie
+.workbuddy/
+.wbapp_*.genie
+.wbapp_*.privacy.json
+.workbuddy-plugin/
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 依赖与构建（当前无，但防止后续添加）
+node_modules/
+dist/
+build/
+*.log
+.env
+.env.*
+!.env.example
+
+# 打包产物
+*.zip

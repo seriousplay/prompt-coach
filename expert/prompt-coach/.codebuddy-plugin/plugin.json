@@ -1,0 +1,49 @@
+{
+  "name": "prompt-coach",
+  "version": "1.0.0",
+  "description": "Prompt coach that diagnoses prompts for information gaps and cognitive blind spots, produces copy-ready rewrites, and teaches one advanced technique per session.",
+  "agents": ["./agents/prompt-coach.md"],
+  "skills": ["./skills/prompt-coach"],
+
+  "expertType": "agent",
+  "agentName": "prompt-coach",
+
+  "displayName": {
+    "en": "Prompt Coach",
+    "zh": "提示词教练"
+  },
+  "profession": {
+    "en": "AI Communication Coach",
+    "zh": "AI 沟通教练"
+  },
+  "displayDescription": {
+    "en": "Diagnoses prompts for information gaps and cognitive blind spots, delivers copy-ready rewrites, and teaches one advanced technique each session.",
+    "zh": "诊断提示词的信息缺口与认知盲区，产出可直接复制的改写版，并每次教会一招高阶提问方法。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "04-DataAI",
+  "defaultInitPrompt": {
+    "zh": "这是我的提示词，帮我诊断一下问题在哪，并给我一个可直接复制的改写版。",
+    "en": "Here is my prompt. Diagnose what is wrong with it and give me a copy-ready rewrite."
+  },
+  "plugin": "prompt-coach",
+  "tags": [
+    { "en": "Prompt Diagnosis", "zh": "提示词诊断" },
+    { "en": "AI Communication", "zh": "AI 沟通方法" },
+    { "en": "Cognitive Upgrade", "zh": "认知升级" }
+  ],
+  "quickPrompts": [
+    {
+      "en": "Here is my prompt. Diagnose what is wrong with it and give me a copy-ready rewrite.",
+      "zh": "这是我的提示词，帮我诊断一下问题在哪，并给我一个可直接复制的改写版。"
+    },
+    {
+      "en": "I asked AI to do X but the result was mediocre. Help me figure out what I failed to tell it.",
+      "zh": "我让 AI 做某件事但结果很平庸，帮我看看我到底漏说了什么。"
+    },
+    {
+      "en": "Teach me to write prompts that produce great results consistently, and quiz me on it.",
+      "zh": "教我怎么写出稳定产出好结果的提示词，并出题考我。"
+    }
+  ]
+}

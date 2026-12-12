@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提示词教练 · 自带密钥版</title>
+<style>
+/* ============ 排版系统 ============ */
+:root{
+  --paper:#faf8f5; --paper-2:#f4f1ec; --ink:#1a1a1a; --ink-2:#4a4a4a; --ink-3:#8a8782; --ink-4:#b5b1aa;
+  --rule:#e2ded7; --rule-2:#cfcac1;
+  --accent:#b4432e; --accent-soft:#f7ebe7;
+  --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
+  --sans:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);
+  line-height:1.75;font-size:15px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.page{max-width:880px;margin:0 auto;padding:0 28px 96px}
+
+/* ============ 刊头 ============ */
+.masthead{padding:44px 0 0;border-bottom:1px solid var(--ink)}
+.masthead h1{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.06em;line-height:1.3}
+.masthead .en{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--ink-3);
+  text-transform:uppercase;margin-top:8px}
+.meta{display:flex;gap:22px;flex-wrap:wrap;padding:10px 0;font-family:var(--mono);font-size:11.5px;
+  color:var(--ink-3);border-top:1px solid var(--rule);margin-top:16px}
+.meta b{color:var(--ink-2);font-weight:500}
+
+/* ============ 导航 ============ */
+nav{display:flex;border-bottom:1px solid var(--rule);margin-bottom:36px;overflow-x:auto}
+nav button{background:none;border:none;padding:13px 0;margin-right:30px;font-family:var(--sans);
+  font-size:14px;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent;
+  margin-bottom:-1px;white-space:nowrap}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+section{display:none}
+section.on{display:block}
+
+/* ============ 通用排版 ============ */
+h2{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.04em;margin:0 0 4px}
+.sec{margin-bottom:44px}
+.sec-no{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.14em;
+  display:block;margin-bottom:6px}
+.lede{color:var(--ink-2);font-size:14.5px;margin:8px 0 20px;max-width:64ch}
+p{max-width:68ch}
+.mono{font-family:var(--mono)}
+
+/* ============ 输入 ============ */
+textarea{width:100%;min-height:168px;padding:18px 20px;border:1px solid var(--rule-2);background:#fff;
+  font-family:var(--sans);font-size:15px;line-height:1.8;color:var(--ink);resize:vertical;border-radius:2px}
+textarea:focus{outline:none;border-color:var(--ink)}
+textarea::placeholder{color:var(--ink-4)}
+.bar{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}
+select,input[type=text],input[type=password]{padding:8px 12px;border:1px solid var(--rule-2);background:#fff;
+  font-family:var(--sans);font-size:13.5px;color:var(--ink);border-radius:2px}
+input[type=text],input[type=password]{width:100%}
+input:focus,select:focus{outline:none;border-color:var(--ink)}
+button.act{background:var(--ink);color:var(--paper);border:none;padding:10px 26px;font-family:var(--sans);
+  font-size:14px;font-weight:500;cursor:pointer;border-radius:2px;letter-spacing:.04em}
+button.act:hover{background:var(--accent)}
+button.act:disabled{background:var(--ink-4);cursor:not-allowed}
+button.line{background:none;color:var(--ink-2);border:1px solid var(--rule-2);padding:9px 18px;
+  font-family:var(--sans);font-size:13.5px;cursor:pointer;border-radius:2px}
+button.line:hover{border-color:var(--ink);color:var(--ink)}
+button.line:disabled{color:var(--ink-4);cursor:not-allowed}
+.samples{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.samples span{font-size:12.5px;color:var(--ink-3)}
+.samples button{background:none;border:none;font-family:var(--sans);font-size:12.5px;color:var(--ink-2);
+  cursor:pointer;border-bottom:1px solid var(--rule-2);padding:1px 0}
+.samples button:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ============ 刻度尺 ============ */
+.scale{display:grid;grid-template-columns:74px 1fr 62px;gap:0 16px;align-items:center;
+  padding:11px 0;border-bottom:1px solid var(--rule)}
+.scale:last-child{border-bottom:none}
+.scale .nm{font-family:var(--serif);font-size:15px;font-weight:600}
+.scale .track{position:relative;height:22px}
+.scale .line{position:absolute;top:10px;left:0;right:0;height:1px;background:var(--rule-2)}
+.scale .tick{position:absolute;top:6px;width:1px;height:9px;background:var(--rule-2)}
+.scale .fill{position:absolute;top:9px;height:3px;background:var(--ink);transition:width .5s ease}
+.scale .fill.s0{background:var(--accent)}
+.scale .fill.s1{background:var(--ink-2)}
+.scale .val{font-family:var(--mono);font-size:12px;color:var(--ink-3);text-align:right}
+.scale .why{grid-column:2 / 4;font-size:13.5px;color:var(--ink-2);margin-top:5px;line-height:1.6}
+.scale .ev{grid-column:2 / 4;font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:4px}
+.scale .ev i{font-style:normal;border-bottom:1px solid var(--accent);color:var(--accent)}
+
+/* ============ 诊断结论 ============ */
+.finding{border-left:2px solid var(--accent);padding:2px 0 2px 20px;margin:0 0 28px}
+.finding.calm{border-left-color:var(--rule-2)}
+.finding .t{font-family:var(--serif);font-size:18px;line-height:1.65}
+.finding .m{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:10px;letter-spacing:.04em}
+
+/* ============ 病症 ============ */
+.issue{padding:18px 0;border-bottom:1px solid var(--rule)}
+.issue:last-child{border-bottom:none}
+.issue .hd{display:flex;gap:12px;align-items:baseline;margin-bottom:6px}
+.issue .lv{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;padding:2px 7px;
+  border:1px solid var(--ink-3);color:var(--ink-3);border-radius:2px;white-space:nowrap}
+.issue.p0 .lv{border-color:var(--accent);color:var(--accent)}
+.issue .nm{font-family:var(--serif);font-size:16px;font-weight:600}
+.issue .bd{font-size:14px;color:var(--ink-2);margin-bottom:8px}
+.issue .fx{font-size:14px;padding-left:16px;border-left:1px solid var(--rule-2)}
+.issue .fx b{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink-3);
+  font-weight:500;display:block;margin-bottom:2px}
+
+/* ============ 改写 ============ */
+pre{background:#fff;border:1px solid var(--rule-2);padding:20px 22px;font-family:var(--mono);
+  font-size:13px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:var(--ink);
+  border-radius:2px;overflow-x:auto}
+pre .slot{color:var(--accent)}
+
+/* ============ 教学 ============ */
+.lesson{border-top:2px solid var(--ink);padding-top:20px;margin-top:36px}
+.lesson .nm{font-family:var(--serif);font-size:20px;font-weight:600;margin-bottom:12px}
+.lesson p{font-size:14.5px;color:var(--ink-2);margin-bottom:10px}
+.lesson .mantra{font-family:var(--serif);font-size:16px;color:var(--accent);margin-top:16px;
+  padding-top:14px;border-top:1px solid var(--rule)}
+.lesson .mantra b{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--ink-3);
+  font-weight:500;display:block;margin-bottom:4px}
+
+/* ============ AI 深度诊断 ============ */
+.deep{border:1px solid var(--ink);padding:24px 26px;background:#fff;margin:28px 0}
+.deep .hd{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+  border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:18px;flex-wrap:wrap}
+.deep .tt{font-family:var(--serif);font-size:17px;font-weight:600}
+.deep .st{font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.deep .st b{color:var(--accent);font-weight:500}
+.stream{font-size:14.5px;line-height:1.85;color:var(--ink);white-space:pre-wrap}
+.stream:empty::after{content:"…";color:var(--ink-4)}
+
+/* ============ 技法库 ============ */
+.filter{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:24px;padding-bottom:14px;
+  border-bottom:1px solid var(--rule)}
+.filter button{background:none;border:none;font-family:var(--sans);font-size:13.5px;color:var(--ink-3);
+  cursor:pointer;padding:2px 0;border-bottom:1px solid transparent}
+.filter button:hover{color:var(--ink)}
+.filter button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tech{padding:22px 0;border-bottom:1px solid var(--rule)}
+.tech:last-child{border-bottom:none}
+.tech .hd{display:flex;gap:12px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap}
+.tech .nm{font-family:var(--serif);font-size:17px;font-weight:600}
+.tech .gp{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3)}
+.tech .ds{font-size:14px;color:var(--ink-2);margin-bottom:6px}
+.tech .wn{font-size:13px;color:var(--ink-3);margin-bottom:12px}
+.tech pre{font-size:12.5px;background:var(--paper-2);border-color:var(--rule)}
+
+/* ============ 盲区 ============ */
+.blind{padding:22px 0;border-bottom:1px solid var(--rule)}
+.blind:last-child{border-bottom:none}
+.blind .nm{font-family:var(--serif);font-size:17px;font-weight:600;margin-bottom:6px}
+.blind .sy{font-size:13.5px;color:var(--ink-3);margin-bottom:10px}
+.blind .sy b{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;font-weight:500;
+  color:var(--ink-3);margin-right:6px}
+.blind .qx{font-size:14px;padding-left:16px;border-left:2px solid var(--accent)}
+
+/* ============ 状态 ============ */
+.msg{padding:16px 20px;border-left:2px solid var(--ink-3);font-size:14px;color:var(--ink-2);
+  margin:20px 0;background:var(--paper-2)}
+.msg b{color:var(--ink)}
+.msg a{color:var(--accent);cursor:pointer;border-bottom:1px solid var(--accent);text-decoration:none}
+.empty{color:var(--ink-4);font-size:14px;padding:32px 0}
+
+/* ============ 密钥表单 ============ */
+.field{margin-bottom:20px;max-width:560px}
+.field label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink-3);
+  margin-bottom:6px}
+.field .hint{font-size:12.5px;color:var(--ink-3);margin-top:6px;line-height:1.65}
+.kstatus{font-family:var(--mono);font-size:12px;color:var(--ink-3);margin:14px 0 0}
+.kstatus.ok{color:var(--ink-2)}
+.kstatus.err{color:var(--accent)}
+
+/* ============ 表格 ============ */
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:16px 0}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);font-weight:500;
+  border-bottom:1px solid var(--ink-3)}
+td.ok{color:var(--ink-2)}
+td.no{color:var(--accent)}
+td.mm{color:var(--ink-3)}
+
+/* ============ A/B ============ */
+.ab{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule-2);margin:20px 0}
+.ab>div{padding:18px 20px}
+.ab>div:first-child{border-right:1px solid var(--rule-2)}
+.ab .lb{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--ink-3);
+  margin-bottom:10px;display:block}
+.ab .lb.b{color:var(--accent)}
+.ab .out{font-size:13.5px;line-height:1.75;color:var(--ink-2);max-height:340px;overflow-y:auto;
+  white-space:pre-wrap}
+.ab .out:empty::after{content:"…";color:var(--ink-4)}
+
+/* ============ 页脚 ============ */
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--ink);font-size:12.5px;
+  color:var(--ink-3);line-height:1.8}
+footer b{color:var(--ink-2);font-weight:500}
+
+@media (max-width:680px){
+  .page{padding:0 18px 64px}
+  .masthead h1{font-size:24px}
+  .scale{grid-template-columns:62px 1fr 50px;gap:0 10px}
+  .ab{grid-template-columns:1fr}
+  .ab>div:first-child{border-right:none;border-bottom:1px solid var(--rule-2)}
+  nav button{margin-right:20px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <h1>提示词教练</h1>
+  <div class="en">Prompt Coach &middot; Bring Your Own Key</div>
+  <div class="meta">
+    <span>诊断法 <b>六维</b></span>
+    <span>引擎 <b>规则 + 自带密钥</b></span>
+    <span>数据 <b>不落库</b></span>
+    <span>密钥 <b id="mKey">未配置</b></span>
+  </div>
+</header>
+
+<nav>
+  <button class="on" data-s="diag">诊断</button>
+  <button data-s="tech">技法</button>
+  <button data-s="blind">盲区</button>
+  <button data-s="key">密钥</button>
+</nav>
+
+<section class="on" id="diag">
+  <div class="sec">
+    <span class="sec-no">§ 1</span>
+    <h2>提交你的提示词</h2>
+    <p class="lede">贴完整原文，包括你补充的背景材料。规则体检立即给出，不联网、不需要密钥。AI 深度诊断需要你在「密钥」页填入自己的模型密钥。</p>
+    <textarea id="prompt" placeholder="例如：帮我写一份关于团队协作的培训方案，要专业一点、深入一点，最好有案例。"></textarea>
+    <div class="samples">
+      <span>示例</span>
+      <button data-t="vague">一问十事</button>
+      <button data-t="good">写得好的</button>
+      <button data-t="research">知识还是判断</button>
+      <button data-t="empty">只有一句话</button>
+    </div>
+    <div class="bar">
+      <select id="ttype">
+        <option value="auto">自动识别任务类型</option>
+        <option>写作</option><option>分析</option><option>决策</option><option>编码</option>
+        <option>学习</option><option>评审</option><option>检索</option><option>创意</option>
+      </select>
+      <button class="act" id="go">开始体检</button>
+      <button class="line" id="clear">清空</button>
+    </div>
+  </div>
+  <div id="out"></div>
+</section>
+
+<section id="tech">
+  <div class="sec">
+    <span class="sec-no">§ 2</span>
+    <h2>技法</h2>
+    <p class="lede">按「解决什么问题」组织，不按技术名词。每次只用一到两个——堆砌技法会让输出变差，因为 AI 的注意力预算和你的一样有限。</p>
+    <div class="filter" id="tf"></div>
+    <div id="tl"></div>
+  </div>
+</section>
+
+<section id="blind">
+  <div class="sec">
+    <span class="sec-no">§ 3</span>
+    <h2>认知盲区</h2>
+    <p class="lede">提示词失败的根因通常不在措辞，而在提问方式本身。这十二条是长期观察到的根因模式。逐条自问，比背一百个模板有用。</p>
+    <div id="bl"></div>
+  </div>
+</section>
+
+<section id="key">
+  <div class="sec">
+    <span class="sec-no">§ K</span>
+    <h2>自带密钥</h2>
+    <p class="lede">这个版本不连接任何服务器。你的提示词、你拿到的诊断，只在你浏览器和所选模型服务商之间流动——中间没有别人的机器，因此也没有案例库。</p>
+
+    <div class="field">
+      <label>服务商</label>
+      <select id="kProvider">
+        <option value="openrouter">OpenRouter（推荐，支持浏览器直连）</option>
+        <option value="anthropic">Anthropic</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="custom">OpenAI 兼容端点（自填地址）</option>
+      </select>
+      <div class="hint" id="kProvHint"></div>
+    </div>
+
+    <div class="field">
+      <label>接口地址</label>
+      <input type="text" id="kBase" spellcheck="false">
+      <div class="hint">OpenAI 兼容格式的根地址，不要带 <span class="mono">/chat/completions</span>。本地 Ollama / LM Studio 也填这里。</div>
+    </div>
+
+    <div class="field">
+      <label>模型</label>
+      <input type="text" id="kModel" spellcheck="false" placeholder="填模型 ID，或点下方按钮拉取列表">
+      <div class="bar" style="margin-top:10px">
+        <button class="line" id="kModels">拉取模型列表</button>
+        <select id="kModelList" style="max-width:340px;display:none"></select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>密钥</label>
+      <input type="password" id="kKey" spellcheck="false" autocomplete="off" placeholder="sk-...">
+      <div class="hint">只存在当前标签页的 sessionStorage 里，关掉标签页即清除。不写 localStorage，不写 Cookie，不上传任何地方。<b style="color:var(--accent)">共用电脑请用完即关。</b></div>
+    </div>
+
+    <div class="bar">
+      <button class="act" id="kSave">保存到本次会话</button>
+      <button class="line" id="kTest">测试连接</button>
+      <button class="line" id="kClear">清除密钥</button>
+    </div>
+    <div class="kstatus" id="kStatus"></div>
+  </div>
+
+  <div class="sec">
+    <span class="sec-no">§ K.1</span>
+    <h2>哪些服务商能从浏览器直连</h2>
+    <p class="lede">浏览器不允许脚本随便请求任意域名——服务商必须明确返回跨域许可头，否则请求在发出前就被拦掉。这是厂商有意为之，为了不让密钥随前端代码发出去。所以不是所有服务商都能用。</p>
+    <table>
+      <thead><tr><th style="width:180px">服务商</th><th style="width:110px">浏览器直连</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>OpenRouter</td><td class="ok">可用</td><td>一个密钥调多家模型，跨域头齐全。本版默认推荐。</td></tr>
+        <tr><td>Anthropic</td><td class="ok">可用</td><td>需要专用请求头 <span class="mono">anthropic-dangerous-direct-browser-access</span>，本页已自动附加。</td></tr>
+        <tr><td>Google Gemini</td><td class="ok">可用</td><td>密钥走查询参数，同样会出现在浏览器请求记录里。</td></tr>
+        <tr><td>OpenAI 官方</td><td class="no">不可用</td><td>不返回跨域许可头，浏览器直连必被拦。要用得自建反代，或改走 OpenRouter。</td></tr>
+        <tr><td>DeepSeek / 智谱 / 通义</td><td class="mm">未验证</td><td>未见官方跨域声明。失败了不代表密钥有问题，多半是被浏览器拦了。</td></tr>
+        <tr><td>本地 Ollama / LM Studio</td><td class="ok">可用</td><td>需先允许跨域：Ollama 设 <span class="mono">OLLAMA_ORIGINS=*</span> 后重启。密钥可留空。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec">
+    <span class="sec-no">§ K.2</span>
+    <h2>这个版本没有什么</h2>
+    <p class="lede">说清楚比藏着重要。BYOK 版是纯前端，没有数据库，因此云服务版的四项能力在这里全部不存在：</p>
+    <table>
+      <thead><tr><th style="width:180px">能力</th><th>云服务版</th><th>本版</th></tr></thead>
+      <tbody>
+        <tr><td>案例反哺</td><td>历史高分案例注入诊断作参照</td><td class="no">无</td></tr>
+        <tr><td>反馈校准</td><td>「有帮助 / 没帮助」调整后续权重</td><td class="no">无</td></tr>
+        <tr><td>盲区发现</td><td>新盲区从真实案例里自动积累</td><td class="no">无</td></tr>
+        <tr><td>自证有效</td><td>A/B 实跑结果落库留档</td><td class="mm">能实跑，不留档</td></tr>
+        <tr><td>六维体检 / 病症 / 脚手架 / 技法库 / 盲区库</td><td>有</td><td class="ok">有，且完全一致</td></tr>
+      </tbody>
+    </table>
+    <p class="lede" style="margin-top:16px">诊断质量因此是固定的：它不会因为你用得多而变准。想要那部分价值，用云服务版；想要完全掌控数据和密钥，用本版。</p>
+  </div>
+</section>
+
+<footer>
+  <p><b>关于额度。</b>本版没有额度概念——调模型的钱从你自己的密钥扣，规则体检则完全免费、不联网。所以这里没有闸门，也没有每日上限。</p>
+  <p style="margin-top:8px"><b>关于隐私。</b>本版不向任何第三方发送你的提示词，唯一的出口是你自己选定的模型服务商。页面本身不加载统计脚本、不加载任何 CDN 资源——断网打开，除 AI 深度诊断外的全部功能照常可用。</p>
+</footer>
+
+</div>
+
+<script>
+/* =====================================================================
+   共享内核（与 index.html 的规则引擎逐字一致）
+   改诊断逻辑时，两个文件都要改。
+   ===================================================================== */
+
+/* ================= 数据：技法 ================= */
+const TECHS = [
+  {n:'先问后答',g:'防跑偏',for:'语境缺失，AI 硬答两千字后方向全错',
+   when:'任务模糊且返工成本高。任务清晰且短时别加，纯浪费一轮。',
+   code:'动手之前，先问我 3 个你最需要知道的问题。等我回答后再开始写。\n\n进阶：不要问我上面已经能推出来的东西，只问真正影响结果方向的。'},
+  {n:'复述确认',g:'防跑偏',for:'意图误解，AI 理解的和你要的不是一回事',
+   when:'任务本身清晰，但担心理解偏差。比先问后答更轻。',
+   code:'先用一句话复述你理解的任务目标。如果和我的预期不符，现在就停下来问我。'},
+  {n:'先提纲后展开',g:'防跑偏',for:'长内容方向跑偏，写完才发现结构不对',
+   when:'长文、大方案、多章节内容。',
+   code:'先只给提纲（每节标题 + 一句话核心论点）。我确认结构后你再展开成全文。\n\n进阶：标出哪一节你认为最没把握、哪一节需要我补料。'},
+  {n:'判据前置',g:'提质量',for:'不知道什么叫「好」，AI 只能给四平八稳的答案。最高杠杆的一招',
+   when:'任何有质量要求的交付物。',
+   code:'动手之前，先列出 4 条评判这份输出的标准。标准要可检查，不能是「写得清楚」这种主观词。我确认后你再按这套标准写。'},
+  {n:'反例约束',g:'提质量',for:'AI 输出「正确的废话」',
+   when:'建议类、方案类、评审类任务。',
+   code:'如果你写出的建议是「加强沟通」「优化流程」这类放之四海皆准的话，直接作废重写。每条建议必须具体到「谁 + 做什么 + 什么条件下」。'},
+  {n:'少样本示例',g:'提质量',for:'描述永远比示例模糊',
+   when:'有明确的风格或颗粒度要求时。注意：示例会强烈锁定风格，只贴你真正满意的部分。',
+   code:'参考下面这段的颗粒度和语气来写：\n[贴一段你认为好的范例]'},
+  {n:'深度锚定',g:'提质量',for:'分析停在表面，结论谁都知道',
+   when:'分析类、诊断类、研究类任务。',
+   code:'对每个结论追问到第二层：背后的机制是什么？为什么不是相反的情况？给出一个反例。'},
+  {n:'不确定标注',g:'保可信',for:'AI 编造数字、来源、引用',
+   when:'事实密集型任务：研究、报告、数据分析。',
+   code:'区分三类信息：你确知的、你推测的、你不确定的。不确定就直接说不确定，不要为了完整而编。需要具体数字或来源而你没有，明确说「这里需要你提供或查证」。'},
+  {n:'前提质疑',g:'保可信',for:'AI 顺着你错误的假设往下建，产出完整但无用的方案。被严重低估的一招',
+   when:'决策、战略、诊断类任务——任何你希望 AI 当顾问而非执行者的场景。',
+   code:'如果我的前提或假设有问题，直接指出来，不要顺着我的假设往下做。先说问题，再决定要不要继续。'},
+  {n:'对抗自检',g:'保可信',for:'AI 一次成型，错误直接交付',
+   when:'高质量交付物，写完需要把关。',
+   code:'写完后，扮演一个挑剔的评审，指出这份输出最弱的 3 处，然后针对这 3 处修改。改实质，不要只做文字润色。'},
+  {n:'反事实检验',g:'保可信',for:'结论没有适用边界，被当成普适规律',
+   when:'分析结论、策略建议、方法论提炼。',
+   code:'指出这个结论在什么情况下会失效？什么前提被推翻后它就不成立了？'},
+  {n:'发散后收敛',g:'扩选项',for:'AI 给一个方案就完事，或一次给十个都浅',
+   when:'创意、方案、起名、头脑风暴。',
+   code:'先给 3 个不同方向的思路，每个 2 句话，必须说明三者之间的根本差异（不是程度差异）。我选一个方向后你再展开。'},
+  {n:'角色分工',g:'扩选项',for:'单一视角的盲区',
+   when:'涉及多方利益、需要多角度评估的决策。',
+   code:'分别以 [技术负责人 / 财务 / 一线用户] 三个视角各写一段判断，指出各自最在意的风险。最后汇总出三者冲突的地方。\n\n注意：视角要给具体角色，「专家」「顾问」这种空壳无效。'},
+  {n:'置信度分级',g:'扩选项',for:'所有结论一样确定，无法决策',
+   when:'研究、评估、尽调类任务。',
+   code:'对每条结论标注把握程度（高/中/低），并说明低把握的原因是什么——是缺数据、缺先例，还是逻辑链条太长。'},
+  {n:'元提示',g:'写不好时',for:'你不知道自己的提示词缺什么',
+   when:'任何时候。这其实是本工具在做的事。',
+   code:'这是我的提示词：[贴]。请指出它的问题：AI 拿到它会缺什么信息、会怎么猜、可能在哪里跑偏。然后给一个改写版，并说明每处改动解决了什么问题。'},
+  {n:'让 AI 教你提问',g:'写不好时',for:'长期依赖模板，能力不增长',
+   when:'想真正提升能力，而不只是解决当前任务。',
+   code:'我想问 [某件事]，但不确定怎么问更好。先别回答我的问题——先告诉我，我这个问题缺了什么信息、可以用哪两种不同的问法（分别适合什么目的），再让我选。'}
+];
+
+/* ================= 数据：盲区 ================= */
+const BLINDS = [
+  {n:'把 AI 当搜索引擎',s:'问「介绍一下 XX 框架」，但真实意图是「用这个解决我的问题」',
+   q:'改成： 用 XX 框架分析我的 [具体情况]，重点回答 [具体问题]。同一个模型，前者给你百科词条，后者给你能用的结论。'},
+  {n:'只给形容词，不给判据',s:'「专业一点」「深入一点」「写得更好」「有感觉」',
+   q:'你和 AI 对这些词的理解大概只有两成重合。挑三条可检查的写出来：术语准确？结论有依据？不用口语？不用夸大词？'},
+  {n:'一次要十件事',s:'一段话里堆了三个以上任务',
+   q:'任何模型一次做五件事，每件都六十分；做一件能到九十分。这一轮只做最核心那件，其余列出来下一轮再说。'},
+  {n:'不给素材就让 AI 从零编',s:'没给任何草稿、数据、判断，直接「帮我写份 XX 方案」',
+   q:'先给三句你自己的想法，哪怕很烂。AI 是加工器，不是发生器——没有原材料只能给你标准品。'},
+  {n:'不允许 AI 反问',s:'需求明明模糊，AI 硬答到底，输出两千字后方向全错',
+   q:'加一句就够了：「动手之前先问我 3 个问题」。这一句话能省掉后面两千字的返工。你不开口，AI 默认自己猜。'},
+  {n:'把 AI 当执行者而非对抗者',s:'所有提示词都是「帮我做 XX」，从不让 AI 质疑自己的判断',
+   q:'试一句：「如果我的前提有问题，直接指出来」。最高价值的用法不是让它同意你，是让它挑你。'},
+  {n:'用「再试试」代替改信息供给',s:'同一任务反复重发相同提示词，或说「不对」「我要的不是这个」',
+   q:'连着试几次结果都一样，说明问题不在模型，在信息供给上。换模型不如换信息。'},
+  {n:'追求一次成型',s:'想写一个「完美提示词」一次拿到最终结果',
+   q:'高手的提示词都很短，但轮次很多。先要提纲 → 改提纲 → 展开 → 挑刺 → 改，比一次憋大招质量高。'},
+  {n:'不区分任务类型',s:'写文案和分析数据用同一种套路（都是「你是一位专家，请帮我…」）',
+   q:'写作类最缺规格（什么格式、多长、给谁看）；分析类最缺判据（怎么算分析到位）；决策类最缺边界（什么情况否决）。'},
+  {n:'迷信万能提示词',s:'到处找「100 个神级提示词模板」，抄来就用',
+   q:'结构能抄，判据抄不了——「什么样的结果算好」只能你自己定。学会写判据比收藏一百个模板有用。'},
+  {n:'让 AI 做它做不好的事',s:'要 AI 精确算数、记真实数据、给最新行情',
+   q:'生成找 AI，事实和计算找工具。把 AI 当成会编的聪明人，别当成会算的机器。'},
+  {n:'忽略上下文资产',s:'每次对话都从零解释自己的背景',
+   q:'整理一份「我的背景 + 写作偏好 + 判据标准」，以后直接贴。提示词是战术，上下文资产是战略。'}
+];
+
+/* ================= 规则引擎 ================= */
+const R = {
+  vagueVerb:['聊聊','看看','说说','讲讲','介绍一下','介绍下','帮我弄','搞一下','弄一下','研究一下','分析一下','谈谈'],
+  multiTask:['并且','同时','另外','还要','以及','再帮我','顺便','此外','接着'],
+  conflict:[['详细','简洁'],['全面','精炼'],['深入','简短'],['丰富','精简']],
+  context:['背景','场景','用于','目的是','我在做','目前','现在','我们公司','我们团队','受众','读者','给谁','面向','客户','领导','下属','学员','学生','以下是','如下','下面这段','附件','我的草稿','资料','数据','原文','这份材料','目标是','痛点','问题是'],
+  neg:['不要','避免','别','不用','禁止','不包括','不需要','别写','排除','不要出现'],
+  length:['字','条','段','页','不超过','以内','左右','约','最多','至少','限制在','篇幅'],
+  scope:['只看','仅','范围','截至','之后','之前','只针对','限于'],
+  format:['表格','列表','要点','Markdown','markdown','JSON','分点','段落','代码块','bullet','格式','输出为'],
+  count:['3条','5条','3个','5个','三条','五个','三段','五段','1条','2条'],
+  example:['例如','比如','参考','示例','范例','像这样','举例'],
+  criteria:['标准','要求','必须','确保','评判','判断','符合','达到','验收','可检查','准则','指标','衡量','成功标准','才算','视为'],
+  vagueAdj:['专业','深入','好一点','更好','有感觉','高质量','优秀','精彩','接地气','简洁','详细','全面','生动','有趣','高大上','靠谱','落地','有洞察','深刻','到位','精准'],
+  process:['先问','先别','先告诉我','问我','提纲','自检','检查一下','复核','挑错','评审','扮演','反问','不确定就','不要编','待核实','质疑','先确认','复述','逐步','分步','一步步','先给','先列']
+};
+const TTYPE_KW = {
+  写作:['写一份','写个','写篇','文案','报告','邮件','周报','方案','稿','文章','润色','改写','课件'],
+  分析:['分析','诊断','研究','评估','梳理','拆解','原因','根因','洞察'],
+  决策:['选择','选哪个','对比','比较','值不值','该不该','要不要','决策','优先级'],
+  编码:['代码','函数','脚本','bug','报错','重构','接口','SQL','python','Python','js','前端','后端','部署'],
+  学习:['解释','讲讲','教我','理解','入门','学习','是什么','原理','概念','为什么'],
+  评审:['挑错','检查','审','评审','改一下','优化','看看有什么问题','review','复核'],
+  检索:['找','查','搜索','有哪些','推荐几个','案例','资料','文献','来源'],
+  创意:['起名','想几个','点子','创意','名字','标题','口号','头脑风暴','脑暴']
+};
+const hit=(t,l)=>l.filter(w=>t.includes(w));
+const hitAny=(t,l)=>l.some(w=>t.includes(w));
+
+function detectType(t){
+  if(hitAny(t,['介绍一下','介绍下','是什么','原理','概念','讲讲','解释'])&&!hitAny(t,['我的','我们','我目前','具体情况']))return '学习';
+  let best='写作',n0=0;
+  for(const k in TTYPE_KW){const n=TTYPE_KW[k].filter(w=>t.includes(w)).length;if(n>n0){n0=n;best=k}}
+  return n0>0?best:'写作';
+}
+
+function analyze(t,typeSel){
+  const len=t.trim().length, type=typeSel==='auto'?detectType(t):typeSel, d={};
+  {const v=hit(t,R.vagueVerb), m=hit(t,R.multiTask);
+   const cf=R.conflict.filter(p=>hitAny(t,[p[0]])&&hitAny(t,[p[1]])).map(p=>p.join(' 与 '));
+   const verbs=(t.match(/(帮我|请|麻烦)/g)||[]).length;
+   let st='good',why='任务动作明确',ev=[];
+   if(cf.length){st='bad';why='意图自相矛盾';ev=cf}
+   else if(v.length&&m.length){st='bad';why='动词不可执行，且一次要太多事';ev=[...v.slice(0,2),...m.slice(0,2)]}
+   else if(m.length>=2||verbs>=3){st='bad';why='一段话里堆了多个任务';ev=m.slice(0,3)}
+   else if(v.length){st='warn';why='动词不可执行，AI 只能猜';ev=v.slice(0,2)}
+   d.intent={st,why,ev};}
+  {const c=hit(t,R.context);
+   const hasMat=hitAny(t,['以下是','如下','下面这段','附件','我的草稿','原文','这份材料']);
+   let st='good',why='场景、受众或素材信息具备',ev=[];
+   if(len<30){st='bad';why='提示词过短，AI 需要猜的东西太多'}
+   else if(!c.length){st='bad';why='没有场景、受众，也没有素材——AI 只能靠默认值猜'}
+   else if(!hasMat&&c.length<3){st='warn';why='有少量背景，但没有给出你自己的素材或判断';ev=c.slice(0,3)}
+   else ev=c.slice(0,4);
+   d.context={st,why,ev};}
+  {const n=hit(t,R.neg), l=hit(t,R.length), s=hit(t,R.scope);
+   let st='good',why='有负向约束和范围锚点',ev=[...n.slice(0,2),...l.slice(0,2)];
+   if(!n.length&&!l.length&&!s.length){st='bad';why='没有禁区、没有长度锚点、没有范围限定——开放式无边界'}
+   else if(!n.length||(!l.length&&!s.length)){st='warn';why=n.length?'有禁区，但缺长度或范围锚点':'有长度锚点，但没说什么不要——AI 会踩你不想看的方向';ev=[...n.slice(0,2),...l.slice(0,2)]}
+   d.constraint={st,why,ev};}
+  {const f=hit(t,R.format);
+   const skel=hitAny(t,['列为','结构为','结构如下','格式为','格式：','结构：','分为','第一部分','标题为','字段','报告结构','输出为','每条','每个','每节','每章','依次']);
+   const c=hit(t,R.count), e=hit(t,R.example);
+   let st='good',why='交付物形态明确',ev=[...f.slice(0,2),...c.slice(0,2)];
+   if(!f.length&&!skel&&!c.length&&!e.length){st='bad';why='要表格还是文章、要几条、给谁用——全靠 AI 猜'}
+   else if(!f.length&&!skel){st='warn';why='有数量或示例，但没给输出格式骨架';ev=[...c.slice(0,2),...e.slice(0,2)]}
+   d.spec={st,why,ev};}
+  {const cr=hit(t,R.criteria), va=hit(t,R.vagueAdj);
+   let st='good',why='有可检查的评判标准',ev=cr.slice(0,3);
+   if(va.length&&!cr.length){st='bad';why='只有形容词，没有可检查的标准——你和 AI 的理解大概只有两成重合';ev=va.slice(0,4)}
+   else if(!cr.length&&!va.length){st='bad';why='完全没定义什么算「好」，拿到答案只能凭感觉验收'}
+   else if(va.length&&cr.length){st='warn';why='有判据，但同时混着模糊形容词——建议把形容词翻译成可检查条款';ev=[...cr.slice(0,2),...va.slice(0,2)]}
+   d.criteria={st,why,ev};}
+  {const p=hit(t,R.process);
+   let st='good',why='给了 AI 思考路径或流程控制',ev=p.slice(0,3);
+   if(!p.length){st='bad';why='没有反问、没有提纲确认、没有自检——AI 会一次硬答到底'}
+   else if(p.length===1){st='warn';why='只有一个流程控制，可考虑再加一个（如自检或反问）';ev=p}
+   d.process={st,why,ev};}
+  const S={bad:0,warn:1,good:2};
+  const total=Object.values(d).reduce((a,x)=>a+S[x.st],0);
+  return {d,type,total,len};
+}
+
+function findIssues(t,res){
+  const out=[],{d}=res;
+  if(d.intent.st!=='good'&&d.intent.why.includes('多个任务'))
+    out.push({lv:'p0',n:'一问十事',b:'一段话里堆了多个任务。任何模型一次做五件事，每件都六十分；做一件能到九十分。',f:'拆轮次。本轮只做最核心一件，其余列出来问你「下一轮做哪个」。'});
+  if(d.intent.st!=='good'&&d.intent.why.includes('不可执行'))
+    out.push({lv:'p0',n:'动词不可执行',b:'「聊聊 / 看看 / 介绍」这类动词，AI 只能猜你要什么。',f:'换成可执行动词：列出 3 个… / 判断…是否… / 把…改写成…。'});
+  if(d.intent.st==='bad'&&d.intent.why.includes('矛盾'))
+    out.push({lv:'p0',n:'意图自相矛盾',b:'既要详细又要简洁，AI 只能折中，两头不讨好。',f:'明确取舍：这一版先保详细，简洁留给下一轮删。'});
+  if(d.context.st==='bad')
+    out.push({lv:'p0',n:'语境真空',b:'没有场景、受众、素材，AI 只能靠默认值猜——默认写给「通用读者」、走「最常见解法」。',f:'补四类信息里最相关的几项：场景、受众、我的现状、排除项。'});
+  if(d.criteria.st==='bad'&&d.criteria.why.includes('形容词'))
+    out.push({lv:'p0',n:'无判据形容词',b:'「专业 / 深入 / 好一点」——你心里有标准，但从没外化成可检查的条款。',f:'把形容词翻译成可检查条款：术语准确 / 结论有依据 / 不用口语 / 不用夸大词。挑三条写出来。'});
+  if(d.criteria.st==='bad')
+    out.push({lv:'p0',n:'没有成功标准',b:'没定义什么算「好」，拿到答案只能凭感觉说「还行」或「不对」，然后返工。',f:'加一句：动手前先列出 4 条评判标准，我确认后你再写。'});
+  if(d.constraint.st==='bad')
+    out.push({lv:'p1',n:'开放式无边界',b:'没有禁区、长度锚点、范围限定，AI 可能给三行也可能给三千字。',f:'给负向约束（不要出现…）+ 长度锚点（不超过 300 字）+ 范围（只看 2024 年之后）。'});
+  if(d.spec.st==='bad')
+    out.push({lv:'p1',n:'无规格',b:'要表格还是文章、要几条、贴到哪——全靠猜。',f:'直接给骨架：输出为 Markdown 表格，列为 问题 / 原因 / 改法。'});
+  if(d.process.st==='bad')
+    out.push({lv:'p1',n:'无反问、无自检',b:'需求模糊但 AI 硬答到底；写完直接交付，不自检。',f:'加一句：动手之前先问我 3 个问题。写完再扮演挑剔评审挑 3 处问题。'});
+  if(hitAny(t,R.vagueVerb)&&hitAny(t,['介绍','是什么','有哪些'])&&!hitAny(t,['我的','我们','我目前','具体情况']))
+    out.push({lv:'p1',n:'判断题当检索题',b:'你问的是「知识」，但你专门来问 AI，多半想要的是「判断」。',f:'改成：用 XX 分析我的 [具体情况]，重点回答 [具体问题]。'});
+  if(!hitAny(t,['不确定','不要编','待核实','确知','证据支撑','必须有','依据','来源'])&&hitAny(t,['数据','数字','来源','引用','案例','研究','报告','统计']))
+    out.push({lv:'p2',n:'缺不确定性规则',b:'涉及事实、数字、来源，但没允许 AI 说「不知道」——它会编。',f:'加一句：不确定就说不确定，不要为了完整而编。需要数字或来源时明确标 [待核实]。'});
+  if(!hitAny(t,R.process)&&!hitAny(t,['前提','假设']))
+    out.push({lv:'p2',n:'未授权 AI 质疑前提',b:'AI 默认顺着你的假设往下建，产出完整但可能无用的方案。',f:'加一句：如果我的前提有问题，直接指出来，不要顺着我的假设往下做。'});
+  return out;
+}
+
+function scaffold(t,res){
+  const {d,type}=res, L=[];
+  L.push('【任务类型】'+type);
+  L.push('【我的需求】\n'+t.trim());
+  if(d.context.st!=='good')L.push('【背景 · 待填】\n· 这用在什么场景：\n· 给谁看（他们的知识水平、在乎什么）：\n· 我已有的素材或判断：\n· 试过但失败的路子：');
+  if(d.constraint.st!=='good')L.push('【边界 · 待填】\n· 不要出现：\n· 长度或数量上限：\n· 范围限定：');
+  if(d.spec.st!=='good')L.push('【输出格式 · 待填】\n· 格式（表格 / 要点 / 段落）：\n· 结构或列名：\n· 条数或字数：');
+  if(d.criteria.st!=='good')L.push('【评判标准 · 待填，这一段最值钱】\n· 必须满足 1：\n· 必须满足 2：\n· 必须满足 3：\n· 反例（这种就是我不想要的）：');
+  L.push('【请你先做】\n1. 先问我 3 个你最需要知道的问题，等我回答后再开始\n2. 列出 4 条评判这份输出的标准，我确认后你再按标准写');
+  L.push('【补充约束】\n· 如果我的前提有问题，直接指出，不要顺着我的假设往下做\n· 不确定的地方直接说不确定，不要编');
+  return L.join('\n\n');
+}
+
+function pickTip(res){
+  const {d}=res;
+  const order=['criteria','process','context','spec','constraint','intent'];
+  const T={
+    criteria:['判据前置','你这次缺的是「什么叫好」。这恰恰是提示词里最值钱、也最少人写的一段。','做法：把形容词翻译成可检查的条款。或者更省力——让 AI 替你写判据，你只负责审核。','下次只要加一句：动手前先列出 4 条评判标准，我确认后你再写。','形容词是许愿，判据是靶子。'],
+    process:['先问后答','你缺的语境信息，其实你自己都知道，只是没意识到要说。而你不说，AI 只能猜——猜错就是两千字废稿。','加一句话，AI 就会主动来要这些信息。这一句话能省掉后面所有返工。','','不开口，AI 就猜。'],
+    context:['给素材，而不是让它从零编','没给素材就让 AI 生成，它只能出四平八稳的模板文。','先给三句你自己的想法——哪怕很烂——改出来的质量会高一个量级。AI 是加工器，不是发生器。','','给三句粗糙想法，换一个量级的质量。'],
+    spec:['直接给输出骨架','你要表格它给段落、你要要点它给长文——因为它不知道你要什么形态。','一个好的示例胜过三段描述。直接贴一段你认为对的范例，比描述一百句都准。','','描述永远比示例模糊。'],
+    constraint:['负向约束比正向要求更有效','没给边界，AI 会踩你明确不想要的方向，也会给你三行或三千字。','负向约束（不要出现…）能直接堵死 AI 最爱走的偷懒路径。','','不要什么，比要什么更能约束 AI。'],
+    intent:['一次只做一件事','一段话里堆多个任务，每件都会做到六十分。做一件能到九十分。','拆轮次：这一轮只做最核心那件，其余列出来，下一轮再说。','','一次一件，做到九十分。']
+  };
+  for(const k of order){ if(d[k].st==='bad')return{n:T[k][0],p:[T[k][1],T[k][2],T[k][3]].filter(Boolean),m:T[k][4]}; }
+  for(const k of order){
+    if(d[k].st==='warn'){
+      if(k==='criteria')return{n:'把形容词翻译成判据',p:['你给了判据，但同时混着模糊形容词。AI 会优先满足它好判断的那部分。','挑出那两个形容词，各自换成一条可检查的条款。'],m:'形容词是许愿，判据是靶子。'};
+      const nm={process:'一个流程控制',context:'你的素材或判断',spec:'输出格式骨架',constraint:'负向约束',intent:'更可执行的动词'}[k];
+      return{n:'补上'+nm,p:['六维里只有这一处偏弱，其余都到位。','补上这一处，输出稳定性会明显不同。'],m:'好提示词不靠多，靠每维都不断档。'};
+    }
+  }
+  return{n:'你的提示词已经够用了',p:['六维全部到位，判据和路径都写了——这明显高于平均水平。','如果还想更进一步：让 AI 在提纲阶段自曝短板。','加一句：标出哪一节你的证据最薄弱、哪一节还需要我补材料。'],m:'好提示词就直说够好，别为了改而改。'};
+}
+
+/* ================= 渲染 ================= */
+const DIM={intent:'意图',context:'语境',constraint:'边界',spec:'规格',criteria:'判据',process:'路径'};
+const SCORE={bad:0,warn:1,good:2};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const escSlot=s=>esc(s).replace(/·([^：\n]+)：/g,'<span class="slot">· $1：</span>');
+
+function scaleHTML(k,x){
+  const v=SCORE[x.st], w=[0,50,100][v];
+  const ev=x.ev&&x.ev.length?'<div class="ev">命中 '+x.ev.map(e=>'<i>'+esc(e)+'</i>').join(' ')+'</div>':'';
+  return '<div class="scale"><div class="nm">'+DIM[k]+'</div>'
+    +'<div class="track"><div class="line"></div><div class="tick" style="left:0"></div>'
+    +'<div class="tick" style="left:50%"></div><div class="tick" style="left:100%"></div>'
+    +'<div class="fill s'+v+'" style="width:'+w+'%"></div></div>'
+    +'<div class="val">'+v+' / 2</div>'
+    +'<div class="why">'+esc(x.why)+'</div>'+ev+'</div>';
+}
+
+let CUR=null;
+
+function render(t,res){
+  const {d,type,total}=res;
+  const issues=findIssues(t,res);
+  const p0=issues.filter(i=>i.lv==='p0').length;
+  const worst=Object.entries(d).filter(([k,v])=>v.st==='bad').map(([k])=>DIM[k]);
+  const anyWarn=Object.values(d).some(v=>v.st==='warn');
+  let head,calm=false;
+  if(p0>=2||total<=4)head='这段提示词有 '+p0+' 个致命问题：'+(worst.join('、'))+'。AI 需要猜的东西太多，产出基本是模板文。';
+  else if(worst.length)head='主要缺口在'+worst.join('、')+'。补上这一段，输出质量会明显不同。';
+  else if(anyWarn){head='六维基本到位，只有局部偏弱——见下方刻度。';calm=true}
+  else{head='这段提示词六维全部到位，判据和路径都写了。';calm=true}
+
+  let h='';
+  h+='<div class="sec"><span class="sec-no">§ 2</span><h2>六维体检</h2>';
+  h+='<div class="finding'+(calm?' calm':'')+'"><div class="t">'+esc(head)+'</div>'
+    +'<div class="m">任务类型 '+type+'　·　综合 '+total+' / 12　·　'+res.len+' 字符</div></div>';
+  for(const k of ['intent','context','constraint','spec','criteria','process'])h+=scaleHTML(k,d[k]);
+  h+='<p class="lede" style="margin-top:18px">「判据」和「路径」是最被忽略、也最值钱的两维——它们把「运气好才有好答案」变成「稳定有好答案」。</p></div>';
+
+  if(issues.length){
+    h+='<div class="sec"><span class="sec-no">§ 3</span><h2>命中的病症</h2><p class="lede">共 '+issues.length+' 项，按严重度排列。</p>';
+    issues.forEach(i=>{
+      h+='<div class="issue '+i.lv+'"><div class="hd"><span class="lv">'+(i.lv==='p0'?'致命':i.lv==='p1'?'显著':'进阶')+'</span>'
+        +'<span class="nm">'+esc(i.n)+'</span></div><div class="bd">'+esc(i.b)+'</div>'
+        +'<div class="fx"><b>药方</b>'+esc(i.f)+'</div></div>';
+    });
+    h+='</div>';
+  }
+
+  const ask=[];
+  if(d.context.st==='bad')ask.push('这个任务的场景和受众是什么？你手上有什么素材或判断？');
+  if(d.criteria.st==='bad')ask.push('拿到什么样的结果算这次没白问？能给三条可检查的标准吗？');
+  if(d.spec.st==='bad')ask.push('你希望交付物长什么样？什么格式、多长、给谁用？');
+  if(d.constraint.st==='bad')ask.push('有什么明确不要的？长度和范围的边界在哪？');
+  if(ask.length){
+    h+='<div class="sec"><span class="sec-no">§ 4</span><h2>需要你回答</h2><p class="lede">缺了这些信息，谁也写不出好答案——包括 AI。</p><ol style="padding-left:20px">';
+    ask.slice(0,3).forEach(a=>h+='<li style="margin-bottom:8px">'+esc(a)+'</li>');
+    h+='</ol></div>';
+  }
+
+  const sc=scaffold(t,res);
+  h+='<div class="sec"><span class="sec-no">§ 5</span><h2>改写脚手架</h2>'
+    +'<p class="lede">你的原文完整保留在【我的需求】里，其余是按缺口生成的填空位。<b>请填完再发给 AI</b>——脚手架不是成品提示词，填空才是它的价值。</p>'
+    +'<div class="bar" style="margin:0 0 12px"><button class="line" id="copy">复制脚手架</button>'
+    +'<button class="line" id="abBtn">用改写版实跑对比</button></div>'
+    +'<pre id="sc">'+escSlot(sc)+'</pre></div>';
+
+  h+='<div id="deepSlot"></div><div id="abSlot"></div>';
+
+  const tip=pickTip(res);
+  h+='<div class="lesson"><span class="sec-no">§ 6</span><div class="nm">'+esc(tip.n)+'</div>';
+  tip.p.forEach(p=>h+='<p>'+esc(p)+'</p>');
+  h+='<div class="mantra"><b>口诀</b>'+esc(tip.m)+'</div></div>';
+
+  return h;
+}
+
+/* =====================================================================
+   以下是 BYOK 专有部分：密钥管理 + 直连模型
+   ===================================================================== */
+
+const STORE='pc_byok_cfg';
+const PROVIDERS={
+  openrouter:{name:'OpenRouter',kind:'oai',base:'https://openrouter.ai/api/v1',
+    hint:'跨域许可头齐全，浏览器直连无障碍。一个密钥可调多家模型。'},
+  anthropic:{name:'Anthropic',kind:'ant',base:'https://api.anthropic.com/v1',
+    hint:'本页会自动附加 anthropic-dangerous-direct-browser-access 请求头，否则浏览器会拦。'},
+  gemini:{name:'Google Gemini',kind:'gem',base:'https://generativelanguage.googleapis.com/v1beta',
+    hint:'密钥通过查询参数传递，会出现在浏览器请求记录里——这是该接口的既定用法。'},
+  custom:{name:'OpenAI 兼容端点',kind:'oai',base:'',
+    hint:'任何 OpenAI 兼容格式的服务。能否直连取决于对方是否返回跨域许可头，见下方表格。'}
+};
+
+let CFG=null;
+try{CFG=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch(e){CFG=null}
+
+function readForm(){
+  const p=document.getElementById('kProvider').value, P=PROVIDERS[p];
+  return {
+    p, kind:P.kind,
+    base:(document.getElementById('kBase').value||'').trim().replace(/\/+$/,''),
+    model:(document.getElementById('kModel').value||'').trim(),
+    key:(document.getElementById('kKey').value||'').trim()
+  };
+}
+function writeForm(c){
+  document.getElementById('kProvider').value=c.p;
+  document.getElementById('kBase').value=c.base||'';
+  document.getElementById('kModel').value=c.model||'';
+  document.getElementById('kKey').value=c.key||'';
+  document.getElementById('kProvHint').textContent=PROVIDERS[c.p].hint;
+}
+function kStatus(msg,cls){
+  const el=document.getElementById('kStatus');
+  el.className='kstatus'+(cls?' '+cls:'');
+  el.textContent=msg;
+}
+function refreshKeyMeta(){
+  const el=document.getElementById('mKey');
+  if(CFG&&CFG.key){
+    el.textContent=PROVIDERS[CFG.p].name+' · '+CFG.model;
+    el.style.color='var(--ink)';
+  }else{
+    el.textContent='未配置';
+    el.style.color='';
+  }
+}
+
+async function httpErr(r){
+  let m=r.status+' '+r.statusText;
+  try{
+    const j=await r.json(), d=j.error||j;
+    if(d&&d.message)m+='　'+ (typeof d.message==='string'?d.message:JSON.stringify(d.message));
+  }catch(e){}
+  const err=new Error(m); err.status=r.status; return err;
+}
+function errText(e){
+  const m=String((e&&e.message)||e);
+  if(m==='no_key')return '未配置密钥';
+  if(/Failed to fetch|NetworkError|Load failed|网络请求失败/i.test(m))
+    return '连不上服务商。密钥确认无误的话，多半是跨域被拦——这家不允许浏览器直连，见下方表格。';
+  if(e&&(e.status===401||e.status===403))return '密钥被拒：'+m;
+  return m;
+}
+
+/* ---- 三种接口协议的统一流式出口 ---- */
+async function* byokStream(sys,user){
+  if(!CFG||!CFG.key&&CFG.p!=='custom')throw new Error('no_key');
+  const kind=CFG.kind;
+  let r;
+  if(kind==='oai'){
+    const h={'Content-Type':'application/json'};
+    if(CFG.key)h['Authorization']='Bearer '+CFG.key;
+    r=await fetch(CFG.base+'/chat/completions',{
+      method:'POST',headers:h,
+      body:JSON.stringify({model:CFG.model,messages:[{role:'system',content:sys},{role:'user',content:user}],
+        stream:true,temperature:0.7})
+    });
+  }else if(kind==='ant'){
+    r=await fetch(CFG.base+'/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':CFG.key,
+        'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:CFG.model,max_tokens:4096,system:sys,
+        messages:[{role:'user',content:user}],stream:true,temperature:0.7})
+    });
+  }else{
+    r=await fetch(CFG.base+'/models/'+encodeURIComponent(CFG.model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(CFG.key),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},
+        contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:0.7}})
+    });
+  }
+  if(!r.ok)throw await httpErr(r);
+  if(!r.body)throw new Error('服务商返回了空响应（状态 '+r.status+'）。该端点可能不支持流式输出。');
+
+  const rd=r.body.getReader(), dec=new TextDecoder();
+  let buf='';
+  while(true){
+    const {done,value}=await rd.read();
+    if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n'); buf=lines.pop();
+    for(const ln of lines){
+      const s=ln.trim();
+      if(!s.startsWith('data:'))continue;
+      const p=s.slice(5).trim();
+      if(!p||p==='[DONE]')continue;
+      let j; try{j=JSON.parse(p)}catch(e){continue}
+      let c=null;
+      if(kind==='oai')c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
+      else if(kind==='ant')c=j.type==='content_block_delta'&&j.delta&&j.delta.text;
+      else c=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts
+        &&j.candidates[0].content.parts.map(x=>x.text||'').join('');
+      if(c)yield c;
+    }
+  }
+}
+
+async function fetchModels(){
+  if(!CFG||!CFG.base)throw new Error('先填接口地址和密钥');
+  let r;
+  if(CFG.kind==='oai'){
+    const h={}; if(CFG.key)h['Authorization']='Bearer '+CFG.key;
+    r=await fetch(CFG.base+'/models',{headers:h});
+  }else if(CFG.kind==='ant'){
+    r=await fetch(CFG.base+'/models',{headers:{'x-api-key':CFG.key,'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'}});
+  }else{
+    r=await fetch(CFG.base+'/models?key='+encodeURIComponent(CFG.key));
+  }
+  if(!r.ok)throw await httpErr(r);
+  const j=await r.json();
+  if(CFG.kind==='gem')return (j.models||[]).map(x=>String(x.name).replace(/^models\//,''));
+  return (j.data||[]).map(x=>x.id);
+}
+
+/* ================= AI 深度诊断 ================= */
+function systemPrompt(){
+  return `你是提示词教练。任务：诊断用户提交的提示词，指出信息缺口，给出改写版，并教会一招。
+
+六维：意图、语境、边界、规格、判据、路径。「判据」（怎么算好）和「路径」（AI 该怎么想）最被忽略也最值钱。
+铁律：
+1. 不编造用户没给的信息。能合理推断的必须标注为「我替你补的」，缺了没法做的直接反问。
+2. 只教一招，讲根因不讲症状。
+3. 保留用户原意和语气，不做风格清洗。不要套「你是一位资深专家」这类模板腔。
+4. 提示词已经够好就直说够好，不要为改而改。
+5. 优先查信息供给（八成），而非措辞技巧（两成）。
+
+输出用 Markdown，严格四段：
+## 深度诊断
+两三句，指出规则引擎看不出的语义层问题。
+## 改写版
+代码块包裹，可直接复制。推断处标注。
+## 这一招
+一招：名字、为什么、一句话怎么用。
+## 新盲区
+如果这个缺口不在已知 12 种盲区里（把AI当搜索引擎/只给形容词不给判据/一次要十件事/不给素材就从零编/不允许AI反问/把AI当执行者/用再试试代替改信息/追求一次成型/不区分任务类型/迷信万能提示词/让AI做它做不好的事/忽略上下文资产），用一行写出「名称｜症状」。没有就写「无」。`;
+}
+
+async function deepDiagnose(t,type,slot){
+  if(!CFG||(!CFG.key&&CFG.p!=='custom')){
+    slot.innerHTML='<div class="msg"><b>AI 深度诊断未启用。</b>规则体检不依赖任何密钥，上方六维刻度、病症和脚手架完整可用。'
+      +'想再加一层语义诊断，去 <a data-goto="key">密钥</a> 页填入你自己的模型密钥——本版不提供共享额度。</div>';
+    bindGoto(slot);
+    return;
+  }
+  slot.innerHTML='<div class="deep"><div class="hd"><span class="tt">AI 深度诊断</span>'
+    +'<span class="st">'+esc(PROVIDERS[CFG.p].name)+'　·　'+esc(CFG.model)+'</span></div>'
+    +'<div class="stream" id="dstream"></div></div>';
+  const stEl=slot.querySelector('.st'), outEl=document.getElementById('dstream');
+  let buf='';
+  try{
+    for await(const c of byokStream(systemPrompt(),'请诊断这段提示词：\n\n'+t)){buf+=c;outEl.textContent=buf}
+    stEl.innerHTML='完成　·　'+buf.length+' 字';
+  }catch(e){
+    stEl.innerHTML='<b>'+esc(errText(e))+'</b>';
+    if(!buf)outEl.textContent='';
+  }
+}
+
+/* ================= A/B 实跑 ================= */
+async function runAB(orig,improved){
+  const slot=document.getElementById('abSlot');
+  if(!CFG||(!CFG.key&&CFG.p!=='custom')){
+    slot.innerHTML='<div class="msg"><b>实跑需要密钥。</b>去 <a data-goto="key">密钥</a> 页配置后重试。</div>';
+    bindGoto(slot);
+    return;
+  }
+  slot.innerHTML='<div class="sec"><span class="sec-no">§ 7</span><h2>实跑对比</h2>'
+    +'<p class="lede">把原版和改写版分别交给模型，用同一句指令产出结果，对比差距。这是「自证有效」——不看诊断说得对不对，看产出差多少。本版不把结果落库。</p>'
+    +'<div class="ab"><div><span class="lb">A · 原版提示词</span><div class="out" id="ao"></div></div>'
+    +'<div><span class="lb b">B · 改写版</span><div class="out" id="bo"></div></div></div>'
+    +'<div id="abSt" class="mono" style="font-size:11.5px;color:var(--ink-3)"></div></div>';
+
+  const sys='你是一个认真做事的工作者。严格按用户的提示词完成任务，直接给出产出，不要评价提示词本身，不要解释你在做什么。';
+  const run=async(p,elId)=>{
+    const el=document.getElementById(elId);let b='';
+    try{
+      for await(const c of byokStream(sys,p)){b+=c;el.textContent=b}
+    }catch(e){el.textContent=errText(e)}
+    return b;
+  };
+  document.getElementById('abSt').textContent='实跑中…（两次调用，费用从你的密钥扣）';
+  await run(orig,'ao');
+  await run(improved,'bo');
+  document.getElementById('abSt').textContent='完成。可以对比两侧产出的具体程度。';
+}
+
+function bindGoto(root){
+  root.querySelectorAll('[data-goto]').forEach(a=>a.onclick=()=>{
+    const b=document.querySelector('nav button[data-s="'+a.dataset.goto+'"]');
+    if(b)b.click();
+  });
+}
+
+/* ================= 交互 ================= */
+const $p=document.getElementById('prompt'),$out=document.getElementById('out');
+
+document.getElementById('go').onclick=async()=>{
+  const t=$p.value.trim();
+  if(!t){$out.innerHTML='<div class="msg">先粘贴一段提示词。</div>';return}
+  const res=analyze(t,document.getElementById('ttype').value);
+  CUR={t,res};
+  $out.innerHTML=render(t,res);
+  $out.scrollIntoView({behavior:'smooth',block:'start'});
+
+  document.getElementById('copy').onclick=()=>navigator.clipboard.writeText(document.getElementById('sc').textContent)
+    .then(()=>{const b=document.getElementById('copy');b.textContent='已复制';setTimeout(()=>b.textContent='复制脚手架',1500)});
+
+  const ab=document.getElementById('abBtn');
+  ab.onclick=()=>{ab.disabled=true;ab.textContent='实跑中…';
+    runAB(t,document.getElementById('sc').textContent).finally(()=>{ab.disabled=false;ab.textContent='用改写版实跑对比'})};
+
+  await deepDiagnose(t,res.type,document.getElementById('deepSlot'));
+};
+document.getElementById('clear').onclick=()=>{$p.value='';$out.innerHTML='';$p.focus()};
+
+const EX={
+  vague:'帮我写一份关于团队协作的培训方案，要专业一点、深入一点，最好有案例。同时再帮我做个 PPT 大纲，并且顺便整理一份学员手册。',
+  good:'我要写一份给客户的组织诊断报告，客户是制造业，中层管理者是主要读者。\n\n背景：我们做了 30 份访谈和一轮问卷，发现三个问题——目标传导断裂、跨部门协作靠个人关系、能力标准缺失。\n\n报告结构：诊断发现（每个问题：现状描述 + 证据 + 影响）、根因分析、改进建议。\n\n判据：每个发现必须有访谈或问卷证据支撑，不接受「员工意识不足」这类归因；建议要具体到「哪个层级、做什么动作」。\n\n篇幅 3000 字以内，不要出现「赋能」「抓手」这类词。\n\n先给我提纲，我确认后再展开。',
+  research:'介绍一下麦肯锡 7 S 模型。',
+  empty:'帮我做个 AI 培训课件。'
+};
+document.querySelectorAll('.samples button').forEach(e=>e.onclick=()=>{
+  $p.value=EX[e.dataset.t];document.getElementById('go').click();
+});
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById(b.dataset.s).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---- 密钥页 ---- */
+document.getElementById('kProvider').onchange=e=>{
+  const P=PROVIDERS[e.target.value];
+  document.getElementById('kProvHint').textContent=P.hint;
+  document.getElementById('kBase').value=P.base;
+  document.getElementById('kModel').value='';
+  document.getElementById('kModelList').style.display='none';
+};
+
+document.getElementById('kSave').onclick=()=>{
+  const c=readForm();
+  if(!c.base){kStatus('接口地址不能为空。','err');return}
+  if(!c.model){kStatus('模型不能为空。','err');return}
+  if(!c.key&&c.p!=='custom'){kStatus('密钥不能为空。','err');return}
+  CFG=c;
+  try{sessionStorage.setItem(STORE,JSON.stringify(c));kStatus('已保存到本次会话。关掉标签页即清除。','ok')}
+  catch(e){kStatus('已生效，但浏览器拒绝写入 sessionStorage——本次页面内可用，刷新会丢。','err')}
+  refreshKeyMeta();
+};
+
+document.getElementById('kClear').onclick=()=>{
+  CFG=null;
+  try{sessionStorage.removeItem(STORE)}catch(e){}
+  document.getElementById('kKey').value='';
+  document.getElementById('kModelList').style.display='none';
+  kStatus('已清除。','ok');
+  refreshKeyMeta();
+};
+
+document.getElementById('kModels').onclick=async()=>{
+  CFG=readForm();
+  kStatus('拉取中…');
+  try{
+    const list=await fetchModels();
+    if(!list.length){kStatus('该服务商返回了空列表。','err');return}
+    const sel=document.getElementById('kModelList');
+    sel.innerHTML='<option>选一个模型…</option>'+list.map(m=>'<option>'+esc(m)+'</option>').join('');
+    sel.style.display='';
+    sel.onchange=()=>{if(sel.value)document.getElementById('kModel').value=sel.value};
+    kStatus('拿到 '+list.length+' 个模型。','ok');
+  }catch(e){kStatus('拉取失败：'+errText(e),'err')}
+};
+
+document.getElementById('kTest').onclick=async()=>{
+  CFG=readForm();
+  if(!CFG.base||!CFG.model){kStatus('先填接口地址和模型。','err');return}
+  kStatus('测试中…');
+  try{
+    let n=0;
+    for await(const c of byokStream('你是一个测试端点。','回复两个字：正常'))n+=c.length;
+    kStatus('连接正常，模型有响应。','ok');
+  }catch(e){kStatus('连接失败：'+errText(e),'err')}
+};
+
+/* ---- 静态内容 ---- */
+const groups=[...new Set(TECHS.map(t=>t.g))];
+let curG='all';
+function drawTech(){
+  document.getElementById('tf').innerHTML='<button class="'+(curG==='all'?'on':'')+'" data-g="all">全部 '+TECHS.length+'</button>'
+    +groups.map(g=>'<button class="'+(curG===g?'on':'')+'" data-g="'+g+'">'+g+'</button>').join('');
+  document.querySelectorAll('#tf button').forEach(c=>c.onclick=()=>{curG=c.dataset.g;drawTech()});
+  const list=curG==='all'?TECHS:TECHS.filter(t=>t.g===curG);
+  document.getElementById('tl').innerHTML=list.map(t=>
+    '<div class="tech"><div class="hd"><span class="nm">'+esc(t.n)+'</span><span class="gp">'+esc(t.g)+'</span></div>'
+    +'<div class="ds">'+esc(t.for)+'</div><div class="wn">何时用：'+esc(t.when)+'</div>'
+    +'<pre>'+esc(t.code)+'</pre></div>').join('');
+}
+drawTech();
+
+document.getElementById('bl').innerHTML=BLINDS.map(b=>
+  '<div class="blind"><div class="nm">'+esc(b.n)+'</div>'
+  +'<div class="sy"><b>表现</b>'+esc(b.s)+'</div>'
+  +'<div class="qx">'+esc(b.q)+'</div></div>').join('');
+
+/* ---- 启动 ---- */
+writeForm(CFG||{p:'openrouter',base:PROVIDERS.openrouter.base,model:'',key:''});
+refreshKeyMeta();
+</script>
+</body>
+</html>
